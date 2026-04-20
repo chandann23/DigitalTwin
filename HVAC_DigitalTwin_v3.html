@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>HVAC Digital Twin v3 | Advanced Engineering Simulation</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+/* ══════════════════════════════════════════════════════════════
+   HVAC DIGITAL TWIN v3 — ENGINEERING DASHBOARD
+   Light SCADA theme • IBM Plex Mono + Roboto Condensed
+══════════════════════════════════════════════════════════════ */
+:root{
+  --bg:#d2dbe4; --panel:#fff; --panel-alt:#f0f4f7;
+  --hdr:#1e2d3d; --border:#b8c4ce; --border-dk:#8ea0b0;
+  --txt:#1a2332; --txt2:#445566; --dim:#7a8a9a; --inv:#ecf0f4;
+  --blue:#1565c0; --bluel:#1976d2; --cyan:#0097a7;
+  --green:#2e7d32; --orange:#e65100; --red:#c62828; --purple:#6a1b9a;
+  --steel:#455a64;
+  --mono:'IBM Plex Mono',monospace;
+  --cond:'Roboto Condensed',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--txt);font-family:var(--cond);overflow:hidden;height:100vh;width:100vw;}
+
+/* ── Canvas ── */
+#cv-wrap{position:fixed;inset:0;z-index:1;}
+#cv{width:100%;height:100%;display:block;}
+
+/* ── HUD overlay ── */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;}
+#hud input,#hud button,#hud select{pointer-events:all;}
+
+/* ══ TOP BANNER ══ */
+#banner{
+  position:absolute;top:0;left:0;right:0;height:44px;
+  background:var(--hdr);border-bottom:3px solid var(--bluel);
+  display:flex;align-items:center;justify-content:space-between;padding:0 14px;
+}
+.blogo{font-family:var(--cond);font-size:19px;font-weight:700;color:#fff;letter-spacing:4px;}
+.bsub{font-family:var(--mono);font-size:9px;color:#90aabf;margin-left:8px;letter-spacing:1.5px;}
+.bstatus{display:flex;align-items:center;gap:7px;font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:2px;color:#fff;}
+.sdot{width:9px;height:9px;border-radius:50%;background:#ffcc02;animation:blink 1.4s infinite;}
+.sdot.on{background:#4caf50;animation:none;}
+.sdot.cool{background:#2196f3;animation:blink 0.8s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+#simtime{font-family:var(--mono);font-size:12px;color:#90caf9;letter-spacing:1.5px;font-weight:600;}
+
+/* ══ PANEL BASE ══ */
+.panel{position:absolute;background:var(--panel);border:1px solid var(--border);border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.13);overflow:hidden;}
+.ph{font-family:var(--cond);font-size:10.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--inv);background:var(--steel);padding:5px 9px;border-bottom:2px solid var(--bluel);display:flex;align-items:center;gap:5px;}
+
+/* ══ LEFT — SENSORS ══ */
+#lp{left:10px;top:56px;width:208px;}
+.sr{display:flex;align-items:center;padding:5px 9px;border-bottom:1px solid var(--border);gap:5px;}
+.sr:hover{background:var(--panel-alt);}
+.si{flex:1;min-width:0;}
+.slbl{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:1px;color:var(--txt2);text-transform:uppercase;margin-bottom:1px;}
+.sv{font-family:var(--mono);font-size:19px;font-weight:600;line-height:1.1;}
+.su{font-family:var(--mono);font-size:9.5px;color:var(--dim);}
+.sic{font-size:15px;opacity:.7;min-width:18px;text-align:center;}
+.bw{height:3px;background:var(--border);border-radius:2px;margin-top:3px;overflow:hidden;}
+.bar{height:100%;border-radius:2px;width:0%;transition:width .4s,background .5s;}
+.br{background:var(--red);}
+.bc{background:var(--cyan);}
+.bb{background:var(--blue);}
+.bp{background:var(--purple);}
+.bo{background:var(--orange);}
+.ssr{display:flex;justify-content:space-between;padding:3px 9px;border-bottom:1px solid var(--border);}
+.ssl{font-family:var(--cond);font-size:8.5px;font-weight:700;color:var(--dim);text-transform:uppercase;}
+.ssv{font-family:var(--mono);font-size:9.5px;color:var(--txt);}
+
+/* temp colours */
+.th{color:#c62828!important;} .tw{color:#e65100!important;}
+.tn{color:#f57f17!important;} .tc{color:#1565c0!important;} .tk{color:#0097a7!important;}
+
+/* ══ RIGHT — PID + ACTUATOR ══ */
+#rp{right:10px;top:56px;width:232px;}
+.pt{width:100%;border-collapse:collapse;}
+.pt td{padding:4px 9px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:10px;}
+.pt tr:hover td{background:var(--panel-alt);}
+.pl{color:var(--txt2);font-size:9px!important;}
+.pn{text-align:right;font-weight:600;color:var(--txt);}
+.pn.pos{color:var(--red);} .pn.neg{color:var(--blue);}
+.po td{background:#e3f2fd;font-size:12px!important;font-weight:700!important;}
+.po .pn{color:var(--blue);}
+.sd td{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--inv);background:#607d8b;padding:3px 9px;}
+
+/* flow panel removed */
+
+/* ══ BOTTOM ══ */
+#bp2{bottom:10px;left:10px;right:10px;height:172px;display:flex;gap:8px;align-items:stretch;position:absolute;background:transparent;border:none;box-shadow:none;}
+.bb2{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.09);overflow:hidden;display:flex;flex-direction:column;}
+
+/* heat gains */
+.hg{display:flex;justify-content:space-between;padding:3.5px 9px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:10px;}
+.hg:hover{background:var(--panel-alt);}
+.hg span:first-child{font-family:var(--cond);font-size:9px;color:var(--txt2);font-weight:700;text-transform:uppercase;}
+.hc span:last-child{color:var(--cyan);}
+.ho span:last-child{color:var(--orange);}
+.hs span:last-child{color:#f57f17;}
+.he span:last-child{color:var(--purple);}
+.henv span:last-child{color:var(--steel);}
+.hnet{background:#f0f4f7;} .hnet span:last-child{color:var(--red);font-weight:700;}
+
+/* energy */
+.er{display:flex;justify-content:space-between;align-items:center;padding:4px 9px;border-bottom:1px solid var(--border);}
+.er:hover{background:var(--panel-alt);}
+.el{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:.7px;color:var(--txt2);text-transform:uppercase;}
+.ev{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--orange);}
+
+/* equations */
+.eqs{flex:1.5;}
+.eq{font-family:var(--mono);font-size:8.5px;color:var(--txt);padding:3px 9px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.eq:hover{background:#e8f4fd;}
+.eq-lbl{font-family:var(--cond);font-size:8.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;}
+.eq-val{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--blue);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+
+/* controls */
+.ci{padding:5px 9px;flex:1;display:flex;flex-direction:column;overflow-y:auto;gap:0;}
+.cr{display:flex;flex-direction:column;margin-bottom:3.5px;}
+.cr label{font-family:var(--cond);font-size:8.5px;font-weight:700;color:var(--txt2);letter-spacing:.7px;text-transform:uppercase;margin-bottom:2px;display:flex;justify-content:space-between;}
+.cr label span{font-family:var(--mono);color:var(--blue);font-weight:600;}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:var(--bluel);border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+.fault-s::-webkit-slider-thumb{background:#c62828;}
+.sep{font-family:var(--mono);font-size:7.5px;color:var(--dim);padding:3px 0 1px;letter-spacing:1px;}
+.br2{display:flex;gap:5px;margin-top:4px;}
+button{font-family:var(--cond);font-size:9.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:var(--steel);border:none;color:#fff;padding:5px 7px;border-radius:3px;cursor:pointer;flex:1;transition:background .15s;}
+button:hover{background:var(--bluel);}
+#btn-part{background:var(--cyan);}
+#btn-part:hover{background:#00838f;}
+
+/* ══ CHART ══ */
+#cp{right:10px;bottom:192px;width:384px;}
+#chartcanvas{width:100%;background:#fff;display:block;}
+.cbtns{display:flex;gap:3px;}
+.cbtn{font-family:var(--cond);font-size:8.5px;font-weight:700;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:2px 7px;border-radius:2px;cursor:pointer;transition:all .15s;}
+.cbtn.active,.cbtn:hover{background:var(--bluel);border-color:var(--bluel);}
+
+/* ══ ANOMALY ══ */
+#ap{right:404px;bottom:192px;width:196px;}
+.as-row{display:flex;justify-content:space-between;padding:5px 9px;}
+.asl{font-family:var(--cond);font-size:9px;font-weight:700;color:var(--txt2);text-transform:uppercase;}
+.asv{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--red);}
+.abw{height:6px;background:var(--border);margin:0 9px 7px;border-radius:3px;overflow:hidden;}
+.abr{height:100%;background:var(--green);border-radius:3px;width:0%;transition:width .5s,background .5s;}
+#alist{padding:0 9px 7px;}
+.ai{font-family:var(--mono);font-size:8.5px;color:var(--green);padding:1px 0;}
+.ai.w{color:var(--red);font-weight:600;}
+
+/* ══ LABELS ══ */
+#lc{position:fixed;inset:0;z-index:8;pointer-events:none;}
+.cl{position:absolute;background:rgba(255,255,255,.94);border:1px solid var(--border-dk);border-left:3px solid var(--bluel);padding:2px 6px;border-radius:2px;font-family:var(--cond);font-size:9.5px;font-weight:700;letter-spacing:.7px;color:var(--txt);text-transform:uppercase;pointer-events:none;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.15);}
+.cl.r{border-left-color:var(--red);}
+.cl.c{border-left-color:var(--cyan);}
+.cl.g{border-left-color:var(--green);}
+.cl.o{border-left-color:var(--orange);}
+
+/* ══ LOADING ══ */
+#ls{position:fixed;inset:0;z-index:100;background:var(--hdr);display:flex;align-items:center;justify-content:center;transition:opacity .6s;}
+#ls.gone{opacity:0;pointer-events:none;}
+.lc2{text-align:center;}
+.lt{font-family:var(--cond);font-size:32px;font-weight:700;color:#fff;letter-spacing:6px;margin-bottom:6px;}
+.ls2{font-family:var(--mono);font-size:10px;color:#90aabf;letter-spacing:2px;margin-bottom:3px;}
+.ls3{font-family:var(--mono);font-size:8.5px;color:#607d8b;letter-spacing:1.5px;margin-bottom:24px;}
+.lbw{width:340px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;margin:0 auto 10px;overflow:hidden;}
+.lbar{height:100%;background:linear-gradient(90deg,var(--bluel),var(--cyan));border-radius:2px;width:0%;transition:width .3s;}
+.lst{font-family:var(--mono);font-size:9.5px;color:#607d8b;letter-spacing:1.5px;}
+</style>
+</head>
+<body>
+
+<!-- 3D canvas -->
+<div id="cv-wrap"><canvas id="cv"></canvas></div>
+<!-- Label overlay -->
+<div id="lc"></div>
+
+<!-- HUD -->
+<div id="hud">
+
+<!-- TOP BANNER -->
+<div id="banner">
+  <div style="display:flex;align-items:center">
+    <span class="blogo">HVAC</span>
+    <span class="bsub">DIGITAL TWIN v3.0 — ADVANCED ENGINEERING SIMULATION</span>
+  </div>
+  <div class="bstatus">
+    <span class="sdot" id="sdot"></span>
+    <span id="stxt">INITIALIZING</span>
+  </div>
+  <span id="simtime">00:00:00 | 08:00</span>
+</div>
+
+<!-- LEFT — SENSOR READINGS -->
+<div id="lp" class="panel">
+  <div class="ph">📡 Sensor Readings</div>
+  <div class="sr"><span class="sic">🌡</span><div class="si">
+    <div class="slbl">Room Temperature</div>
+    <span class="sv" id="s-rt">--.-</span><span class="su"> °C</span>
+    <div class="bw"><div class="bar br" id="b-rt"></div></div>
+  </div></div>
+  <div class="sr"><span class="sic">❄</span><div class="si">
+    <div class="slbl">Supply Air Temp</div>
+    <span class="sv" id="s-st">--.-</span><span class="su"> °C</span>
+    <div class="bw"><div class="bar bc" id="b-st"></div></div>
+  </div></div>
+  <div class="sr"><span class="sic">💧</span><div class="si">
+    <div class="slbl">Relative Humidity</div>
+    <span class="sv" id="s-rh">--.-</span><span class="su"> %</span>
+    <div class="bw"><div class="bar bc" id="b-rh"></div></div>
+  </div></div>
+  <div class="sr"><span class="sic">⊕</span><div class="si">
+    <div class="slbl">System Pressure</div>
+    <span class="sv" id="s-dp">---</span><span class="su"> Pa</span>
+    <div class="bw"><div class="bar bp" id="b-dp"></div></div>
+  </div></div>
+  <div class="sr"><span class="sic">💨</span><div class="si">
+    <div class="slbl">Air Velocity</div>
+    <span class="sv" id="s-av">-.-</span><span class="su"> m/s</span>
+    <div class="bw"><div class="bar bb" id="b-av"></div></div>
+  </div></div>
+  <div class="sr"><span class="sic">⚡</span><div class="si">
+    <div class="slbl">Total Power Draw</div>
+    <span class="sv" id="s-pw">---</span><span class="su"> W</span>
+    <div class="bw"><div class="bar bo" id="b-pw"></div></div>
+  </div></div>
+  <div class="ssr"><span class="ssl">Dew Point</span><span class="ssv" id="s-dew">— °C</span></div>
+  <div class="ssr"><span class="ssl">Enthalpy</span><span class="ssv" id="s-ent">— kJ/kg</span></div>
+  <div class="ssr"><span class="ssl">Occupancy</span><span class="ssv" id="s-occ">0 persons</span></div>
+  <div class="ssr"><span class="ssl">Outdoor Temp</span><span class="ssv" id="s-out">— °C</span></div>
+</div>
+
+<!-- RIGHT — PID + ACTUATOR -->
+<div id="rp" class="panel">
+  <div class="ph">⚙ PID Controller</div>
+  <table class="pt">
+    <tr><td class="pl">Setpoint T_sp</td><td class="pn" id="p-sp">22.0 °C</td></tr>
+    <tr><td class="pl">Error e(t)</td><td class="pn" id="p-er">+0.000</td></tr>
+    <tr><td class="pl">P = Kp · e</td><td class="pn" id="p-pp">0.0000</td></tr>
+    <tr><td class="pl">I = Ki · ∫e dt</td><td class="pn" id="p-ii">0.0000</td></tr>
+    <tr><td class="pl">D = Kd · de/dt</td><td class="pn" id="p-dd">0.0000</td></tr>
+    <tr class="po"><td class="pl">Output u(t)</td><td class="pn" id="p-out">0.0000</td></tr>
+    <tr class="sd"><td colspan="2">Actuator — Fan (VSD)</td></tr>
+    <tr><td class="pl">Fan Speed</td><td class="pn" id="p-rpm">0 RPM</td></tr>
+    <tr><td class="pl">Air Velocity</td><td class="pn" id="p-vel">0.00 m/s</td></tr>
+    <tr><td class="pl">Airflow Q</td><td class="pn" id="p-q">0.0000 m³/s</td></tr>
+    <tr><td class="pl">Mass Flow ṁ</td><td class="pn" id="p-mdot">0.0000 kg/s</td></tr>
+    <tr><td class="pl">HVAC Heat Q</td><td class="pn" id="p-qh">0.0 W</td></tr>
+    <tr class="sd"><td colspan="2">Refrigeration Cycle</td></tr>
+    <tr><td class="pl">COP (Carnot)</td><td class="pn" id="p-copc">—</td></tr>
+    <tr><td class="pl">COP (Actual)</td><td class="pn" id="p-copa">—</td></tr>
+    <tr><td class="pl">Economiser</td><td class="pn" id="p-eco">—</td></tr>
+  </table>
+</div>
+
+
+
+<!-- BOTTOM PANELS -->
+<div id="bp2">
+
+  <!-- Heat Gains -->
+  <div class="bb2">
+    <div class="ph">🌡 Heat Gains Breakdown</div>
+    <div class="hg hc"><span>HVAC Cooling</span><span id="q-hv">0 W</span></div>
+    <div class="hg ho"><span>Occupants</span><span id="q-oc">0 W</span></div>
+    <div class="hg hs"><span>Solar Gain</span><span id="q-so">0 W</span></div>
+    <div class="hg he"><span>Equipment</span><span id="q-eq">0 W</span></div>
+    <div class="hg henv"><span>Envelope</span><span id="q-en">0 W</span></div>
+    <div class="hg hnet"><span><b>Net Load</b></span><span id="q-net"><b>0 W</b></span></div>
+  </div>
+
+  <!-- Energy -->
+  <div class="bb2">
+    <div class="ph">⚡ Energy Monitor</div>
+    <div class="er"><span class="el">Fan Power</span><span class="ev" id="e-fan">0.000 kW</span></div>
+    <div class="er"><span class="el">Compressor</span><span class="ev" id="e-comp">0.000 kW</span></div>
+    <div class="er"><span class="el">Reheat Coil</span><span class="ev" id="e-reh">0.000 kW</span></div>
+    <div class="er"><span class="el">Total Power</span><span class="ev" id="e-tot">0.000 kW</span></div>
+    <div class="er"><span class="el">Total Energy</span><span class="ev" id="e-kwh">0.000 kWh</span></div>
+    <div class="er"><span class="el">COP Actual</span><span class="ev" id="e-cop">—</span></div>
+    <div class="er"><span class="el">EUI</span><span class="ev" id="e-eui">— W/m³</span></div>
+  </div>
+
+  <!-- Live Equations -->
+  <div class="bb2 eqs">
+    <div class="ph">📐 Live Equations</div>
+    <div class="eq"><span class="eq-lbl">Airflow Rate (Q)</span><span class="eq-val" id="eq1">— m³/s</span></div>
+    <div class="eq"><span class="eq-lbl">Mass Flow Rate (ṁ)</span><span class="eq-val" id="eq2">— kg/s</span></div>
+    <div class="eq"><span class="eq-lbl">HVAC Heat Transfer</span><span class="eq-val" id="eq3">— W</span></div>
+    <div class="eq"><span class="eq-lbl">Room Temperature</span><span class="eq-val" id="eq4">— °C</span></div>
+    <div class="eq"><span class="eq-lbl">PID Controller Output</span><span class="eq-val" id="eq5">—</span></div>
+    <div class="eq"><span class="eq-lbl">Coeff. of Performance</span><span class="eq-val" id="eq6">—</span></div>
+    <div class="eq"><span class="eq-lbl">Duct Pressure Drop</span><span class="eq-val" id="eq7">— Pa</span></div>
+    <div class="eq"><span class="eq-lbl">Relative Humidity / Dew Point</span><span class="eq-val" id="eq8">—</span></div>
+    <div class="eq"><span class="eq-lbl">Moist Air Enthalpy</span><span class="eq-val" id="eq9">— kJ/kg</span></div>
+  </div>
+
+  <!-- Controls + Fault Injection -->
+  <div class="bb2">
+    <div class="ph">🎛 Settings &amp; Fault Injection</div>
+    <div class="ci">
+      <div class="cr"><label>Temperature Setpoint <span id="v-sp">22.0 °C</span></label>
+        <input type="range" id="sl-sp" min="16" max="30" step="0.5" value="22"/></div>
+      <div class="cr"><label>Proportional Gain (Kp) <span id="v-kp">2.0</span></label>
+        <input type="range" id="sl-kp" min="0.1" max="6" step="0.1" value="2.0"/></div>
+      <div class="cr"><label>Integral Gain (Ki) <span id="v-ki">0.050</span></label>
+        <input type="range" id="sl-ki" min="0.001" max="0.5" step="0.001" value="0.05"/></div>
+      <div class="cr"><label>Derivative Gain (Kd) <span id="v-kd">0.10</span></label>
+        <input type="range" id="sl-kd" min="0" max="1" step="0.01" value="0.1"/></div>
+      <div class="sep">── FAULT INJECTION ──────────</div>
+      <div class="cr"><label>Cooling Coil Fouling <span id="v-f1" style="color:var(--red)">0%</span></label>
+        <input type="range" class="fault-s" id="sl-f1" min="0" max="1" step="0.01" value="0"/></div>
+      <div class="cr"><label>Air Filter Clogging <span id="v-f2" style="color:var(--red)">0%</span></label>
+        <input type="range" class="fault-s" id="sl-f2" min="0" max="1" step="0.01" value="0"/></div>
+      <div class="cr"><label>Temperature Sensor Drift <span id="v-f3" style="color:var(--red)">0.0 °C</span></label>
+        <input type="range" class="fault-s" id="sl-f3" min="0" max="5" step="0.1" value="0"/></div>
+      <div class="cr"><label>Refrigerant Leak Severity <span id="v-f4" style="color:var(--red)">0%</span></label>
+        <input type="range" class="fault-s" id="sl-f4" min="0" max="1" step="0.01" value="0"/></div>
+      <div class="cr"><label>Outdoor Air Temperature <span id="v-out">35 °C</span></label>
+        <input type="range" id="sl-out" min="15" max="45" step="1" value="35"/></div>
+      <div class="br2">
+        <button id="btn-reset">↺ Reset</button>
+        <button id="btn-part">💨 Airflow</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHART -->
+<div id="cp" class="panel">
+  <div class="ph" style="justify-content:space-between">
+    <span>📊 Live Chart</span>
+    <div class="cbtns">
+      <button class="cbtn active" id="btn-ct">Temp</button>
+      <button class="cbtn" id="btn-cp2">Power</button>
+      <button class="cbtn" id="btn-ch">RH%</button>
+    </div>
+  </div>
+  <canvas id="chartcanvas" width="382" height="128"></canvas>
+</div>
+
+<!-- ANOMALY -->
+<div id="ap" class="panel">
+  <div class="ph">⚠ Fault Detection</div>
+  <div class="as-row"><span class="asl">Anomaly Score</span><span class="asv" id="a-sc">0%</span></div>
+  <div class="abw"><div class="abr" id="a-bar"></div></div>
+  <div id="alist"><div class="ai">✓ All systems nominal</div></div>
+</div>
+
+</div><!-- /hud -->
+
+<!-- LOADING SCREEN -->
+<div id="ls">
+  <div class="lc2">
+    <div class="lt">HVAC DIGITAL TWIN</div>
+    <div class="ls2">ADVANCED ENGINEERING SIMULATION v3.0</div>
+    <div class="ls3">Psychrometrics · VSD Fan · Refrigeration Cycle · Fault Detection · Occupancy</div>
+    <div class="lbw"><div class="lbar" id="lbar"></div></div>
+    <div class="lst" id="lstat">Loading...</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     SIMULATION ENGINE + THREE.JS
+══════════════════════════════════════════════════════════════ -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"}}</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader }    from 'three/addons/loaders/GLTFLoader.js';
+
+/* ════════════════════════════════════════════════════════════════
+   PID CONTROLLER  (anti-windup, derivative filter)
+════════════════════════════════════════════════════════════════ */
+class PID {
+  constructor(Kp=2,Ki=.05,Kd=.1,mn=0,mx=1){
+    Object.assign(this,{Kp,Ki,Kd,mn,mx});
+    this._i=0; this._pe=0;
+    this.P=0; this.I=0; this.D=0; this.err=0; this.out=0;
+  }
+  compute(sp,meas,dt){
+    const e = meas-sp; this.err=e;
+    this.P = this.Kp*e;
+    const notSat = this.out>this.mn && this.out<this.mx;
+    if(notSat) this._i += e*dt;
+    const iMax=(this.mx-this.mn)/Math.max(this.Ki,1e-9);
+    this._i=Math.max(-iMax,Math.min(iMax,this._i));
+    this.I=this.Ki*this._i;
+    this.D=this.Kd*(dt>0?(e-this._pe)/dt:0);
+    this.out=Math.max(this.mn,Math.min(this.mx,this.P+this.I+this.D));
+    this._pe=e; return this.out;
+  }
+  reset(){this._i=0;this._pe=0;this.P=0;this.I=0;this.D=0;this.err=0;this.out=0;}
+  setGains(Kp,Ki,Kd){this.Kp=Kp;this.Ki=Ki;this.Kd=Kd;}
+}
+
+/* ════════════════════════════════════════════════════════════════
+   HVAC PHYSICS SIMULATION
+   Equations implemented:
+   ① Q = A·v          ⑤ COP_carnot = Te/(Tc-Te)
+   ② ṁ = ρ·Q          ⑥ ΔP = f·L/D·Pv + K·Pv + filters
+   ③ Q_hvac=ṁ·Cp·ΔT  ⑦ Psychrometrics (Antoine, Magnus)
+   ④ dT=(Q_net·dt)/mCp ⑧ h=Cp·T+W·(Lv+Cpv·T)
+   Fan affinity laws: Q∝N, P∝N³
+   Dynamic occupancy, solar SHGC model, wall thermal lag
+   Fault injection, EWMA anomaly detection
+════════════════════════════════════════════════════════════════ */
+class HVACSim {
+  static RHO=1.225; static CP=1005; static LV=2.501e6;
+  static ATMOS=101325;
+
+  constructor(){
+    // Duct geometry
+    this.DUCT_D=0.30; this.DUCT_A=Math.PI*(0.15**2); // 0.0707 m²
+    this.DUCT_L=12; this.DUCT_F=0.022; this.DUCT_K=1.5;
+    // Room
+    this.ROOM_VOL=144; this.ROOM_MASS=this.ROOM_VOL*HVACSim.RHO; // 176 kg air
+    this.WALL_THCAP=8500*840; // 7.14 MJ/K  thermal mass
+    this.UA=18+28+14; // W/K  envelope
+    // Fan/VSD
+    this.RPM_MAX=1500; this.RPM_MIN=200;
+    this.V_MAX=8; this.V_MIN=0.5; this.FAN_ETA=0.72;
+    // Refrigeration
+    this.T_EVAP_0=7; this.T_COND_0=40;
+    this.COP_ETA=0.78; this.MAX_CAP=14000; // W
+    // Occupancy schedule [hour, people, MET]
+    this.OCC=[[8,0,1],[9,15,1.2],[10,20,1.4],[11,20,1.4],[12,10,1],[13,10,1],
+              [14,22,1.4],[15,22,1.4],[16,18,1.2],[17,8,1],[18,2,1],[19,0,1]];
+    this.faults={coilFoul:0,filterClog:0,sensorDrift:0,refLeak:0};
+    this._ewma=.05; this.anomScore=0;
+    this.reset();
+  }
+
+  reset(){
+    this.tRoom=30; this.tWall=30; this.tSupply=12; this.tOut=35;
+    this.wRoom=this._rhToW(65,30); this.rhRoom=65;
+    this.dewPoint=18; this.enthalpy=75;
+    this.vel=0; this.rpm=0; this.Q=0; this.mdot=0; this.ff=0;
+    this.Pv=0; this.Pf=0; this.Pfilt=0; this.Pcoil=0; this.Ptot=0;
+    this.Q_hvac=0; this.Q_occ=0; this.Q_solar=0; this.Q_eq=0; this.Q_env=0; this.Q_net=0;
+    this.T_evap=7; this.T_cond=40; this.COP_c=0; this.COP_a=0;
+    this.P_fan=0; this.P_comp=0; this.P_reh=0; this.P_tot=0;
+    this.E_tot=0; this.E_fan=0; this.E_comp=0; this.EUI=0;
+    this.econActive=false; this.econSavings=0;
+    this.occ=0; this.met=1; this.simHour=8; this.simTime=0;
+    this.pidOut=0; this.humOut=0;
+    this.history=[]; this._anom=0;
+    this.alerts=['✓ All systems nominal'];
+  }
+
+  step(pidOut,humOut,dt){
+    this.pidOut=pidOut=Math.max(0,Math.min(1,pidOut));
+    this.humOut=humOut; this.simTime+=dt;
+    this.simHour=8+(this.simTime/3600)%16;
+    this._updateOcc();
+
+    // ① Fan VSD  (affinity laws: v ∝ N, P ∝ N³)
+    this.ff=pidOut*(1-this.faults.coilFoul*.1);
+    this.rpm=this.ff>.01 ? this.RPM_MIN+(this.RPM_MAX-this.RPM_MIN)*this.ff : 0;
+    this.vel=this.ff>.01 ? this.V_MIN+(this.V_MAX-this.V_MIN)*Math.pow(this.ff,.75) : 0;
+
+    // ② Airflow  Q = A·v
+    this.Q   = this.DUCT_A*this.vel;
+    // ③ Mass flow  ṁ = ρ·Q
+    this.mdot= HVACSim.RHO*this.Q;
+    // ④ Duct pressure  Darcy-Weisbach
+    this.Pv    = 0.5*HVACSim.RHO*this.vel**2;
+    this.Pf    = this.DUCT_F*(this.DUCT_L/this.DUCT_D)*this.Pv;
+    this.Pfilt = 15*(1+4*this.faults.filterClog)*this.ff**2;
+    this.Pcoil = 25*(1+2*this.faults.coilFoul)*this.ff**2;
+    this.Ptot  = this.Pf + this.DUCT_K*this.Pv + this.Pfilt + this.Pcoil;
+
+    // ⑤ Refrigeration cycle
+    this.econActive = this.tOut < this.tRoom-2 && this.tOut < 20;
+    if(this.econActive){
+      this.tSupply=this.tOut+1; this.P_comp=0; this.COP_a=20;
+    } else {
+      this.T_evap=this.T_EVAP_0-3*this.faults.coilFoul;
+      this.T_cond=this.T_COND_0+2*(this.tOut-35)/10;
+      const Te=this.T_evap+273.15, Tc=this.T_cond+273.15;
+      this.COP_c=Te/(Tc-Te);
+      this.COP_a=this.COP_c*this.COP_ETA*(1-this.faults.refLeak*.5);
+      const cap=this.MAX_CAP*this.ff*(1-this.faults.coilFoul*.6)*(1-this.faults.refLeak*.7);
+      this.P_comp=cap/Math.max(.5,this.COP_a)/1000;
+      this.tSupply=12+2*this.faults.coilFoul+(1-this.ff)*1;
+    }
+    // Reheat
+    const rehFrac=Math.max(0,this.humOut-.5)*2;
+    this.P_reh=3*rehFrac; // kW
+    this.tSupply+=this.P_reh*1000/Math.max(.01,this.mdot*HVACSim.CP);
+
+    // ⑥ Heat transfer  Q_hvac = ṁ·Cp·ΔT
+    this.Q_hvac=this.mdot*HVACSim.CP*(this.tSupply-this.tRoom);
+
+    // ⑦ Dynamic heat gains
+    const solarAng=Math.max(0,Math.sin((this.simHour-6)/16*Math.PI));
+    this.Q_solar=.6*18*800*solarAng;
+    this.Q_occ=this.occ*80*this.met;
+    this.Q_eq=800+this.occ*120;
+    this.Q_env=this.UA*(this.tOut-this.tRoom);
+    this.Q_net=this.Q_hvac+this.Q_occ+this.Q_solar+this.Q_eq+this.Q_env;
+
+    // ⑧ Wall thermal lag  dT_wall=(T_room-T_wall)/τ
+    this.tWall+=(this.tRoom-this.tWall)/7200*dt;
+    const Q_wall=500*(this.tWall-this.tRoom);
+    // ⑨ Room temp update  T_new = T_old + (Q_net+Q_wall)·dt/(m·Cp)
+    const dT=(this.Q_net+Q_wall)*dt/(this.ROOM_MASS*HVACSim.CP);
+    this.tRoom=Math.max(14,Math.min(42,this.tRoom+dT));
+    // Outdoor sinusoidal daily variation
+    this.tOut=28+9*Math.sin((this.simHour-6)/18*Math.PI);  // daily sinusoidal variation
+
+    // ⑩ Psychrometrics
+    const Psat=T=>611.2*Math.exp(17.67*T/(T+243.5));
+    const Psr=Psat(this.tRoom);
+    const Pss=Psat(this.tSupply);
+    const Ws=.622*Pss*.95/(HVACSim.ATMOS-Pss*.95);
+    const dW=(this.occ*55*this.met/HVACSim.LV*dt - Math.max(0,this.mdot*(this.wRoom-Ws))*dt)/(this.ROOM_MASS||1);
+    this.wRoom=Math.max(.004,Math.min(.025,this.wRoom+dW));
+    const Pv2=this.wRoom*HVACSim.ATMOS/(.622+this.wRoom);
+    this.rhRoom=Math.max(20,Math.min(95,Pv2/Psr*100));
+    const al=Math.log(this.rhRoom/100)+17.67*this.tRoom/(this.tRoom+243.5);
+    this.dewPoint=243.5*al/(17.67-al);
+    this.enthalpy=(HVACSim.CP*this.tRoom+this.wRoom*(HVACSim.LV+1860*this.tRoom))/1000;
+
+    // ⑪ Fan power  P = Q·ΔP/η  (actual fluid power)
+    this.P_fan=this.Q>.001 ? this.Q*this.Ptot/this.FAN_ETA/1000 : 0;
+    this.P_tot=this.P_fan+this.P_comp+this.P_reh;
+    const dE=this.P_tot*dt/3600;
+    this.E_tot+=dE; this.E_fan+=this.P_fan*dt/3600; this.E_comp+=this.P_comp*dt/3600;
+    this.EUI=this.P_tot*1000/this.ROOM_VOL;
+
+    // ⑫ Anomaly detection (EWMA on fault levels)
+    const raw=(this.faults.coilFoul*.3+this.faults.filterClog*.25+this.faults.refLeak*.35+(this.faults.sensorDrift>1?.2:0));
+    this._anom=this._ewma*raw+(1-this._ewma)*this._anom;
+    this.anomScore=Math.min(1,this._anom);
+    this.alerts=[];
+    if(this.faults.coilFoul>.2)   this.alerts.push(`⚠ Coil fouling ${(this.faults.coilFoul*100).toFixed(0)}%`);
+    if(this.faults.filterClog>.3) this.alerts.push(`⚠ Filter clogged ${(this.faults.filterClog*100).toFixed(0)}%`);
+    if(this.faults.refLeak>.1)    this.alerts.push(`⚠ Refrigerant leak ${(this.faults.refLeak*100).toFixed(0)}%`);
+    if(this.faults.sensorDrift>1) this.alerts.push(`⚠ Sensor drift +${this.faults.sensorDrift.toFixed(1)}°C`);
+    if(!this.alerts.length)        this.alerts.push('✓ All systems nominal');
+
+    // History
+    if(!this.history.length||this.simTime-this.history[this.history.length-1].t>1){
+      this.history.push({t:this.simTime,T:this.tRoom,SP:0,RH:this.rhRoom,P:this.P_tot,occ:this.occ});
+      if(this.history.length>300) this.history.shift();
+    }
+  }
+
+  _updateOcc(){
+    const h=Math.floor(this.simHour);
+    const e=this.OCC.find(([hr])=>hr===h)||this.OCC[this.OCC.length-1];
+    this.occ=e[1]; this.met=e[2];
+  }
+  _rhToW(rh,T){const Ps=611.2*Math.exp(17.67*T/(T+243.5));return .622*Ps*(rh/100)/(HVACSim.ATMOS-Ps*(rh/100));}
+}
+
+/* ════════════════════════════════════════════════════════════════
+   THREE.JS SCENE  — Transparent cut-away AHU
+════════════════════════════════════════════════════════════════ */
+const LABEL_DEFS=[
+  {id:'lb-ret',  txt:'Return Air',    pos:[-3.4,1.9,0],   cls:'c'},
+  {id:'lb-out',  txt:'Outdoor Air',   pos:[-2.5,-.9,.7],  cls:''},
+  {id:'lb-mix',  txt:'① Mix Section', pos:[-2.2,-1,.7],   cls:''},
+  {id:'lb-flt',  txt:'② Filter',      pos:[-1.5,-1,.7],   cls:''},
+  {id:'lb-preh', txt:'③ Preheat Coil',pos:[-.85,-1,.7],   cls:'o'},
+  {id:'lb-cool', txt:'④ Cooling Coil',pos:[.05,-1,.7],    cls:'c'},
+  {id:'lb-bag',  txt:'⑤ Bag Filter',  pos:[.95,-1,.7],    cls:''},
+  {id:'lb-fan',  txt:'⑥ Fan VSD',     pos:[1.8,.95,.7],   cls:'g'},
+  {id:'lb-reh',  txt:'⑦ Reheat Coil', pos:[2.55,-1,.7],   cls:'o'},
+  {id:'lb-sens', txt:'T/RH Sensor',   pos:[2.1,.3,.7],    cls:'r'},
+  {id:'lb-sup',  txt:'Supply Air',    pos:[3.8,1.6,0],    cls:'c'},
+];
+
+function tCol(T){
+  const n=Math.max(0,Math.min(1,(T-10)/30));
+  return new THREE.Color(.1+.8*n,.5-.35*n,.95-.85*n);
+}
+
+class Particles{
+  constructor(scene,n=600){
+    this.scene=scene; this.n=n; this.on=true;
+    const g=new THREE.BufferGeometry();
+    this._pos=new Float32Array(n*3);
+    this._col=new Float32Array(n*3);
+    this._ages=new Float32Array(n);
+    this._spd=new Float32Array(n);
+    for(let i=0;i<n;i++) this._spawn(i,true);
+    g.setAttribute('position',new THREE.BufferAttribute(this._pos,3));
+    g.setAttribute('color',   new THREE.BufferAttribute(this._col,3));
+    const m=new THREE.PointsMaterial({size:.038,vertexColors:true,transparent:true,opacity:.9,depthWrite:false});
+    this.pts=new THREE.Points(g,m); scene.add(this.pts);
+  }
+  _spawn(i,rnd=false){
+    const x=i*3;
+    this._pos[x]  =rnd?-3.2+Math.random()*7.5:-3.2+Math.random()*.2;
+    this._pos[x+1]=(Math.random()-.5)*.7;
+    this._pos[x+2]=(Math.random()-.5)*.6;
+    this._spd[i]=.7+Math.random()*.5;
+    this._ages[i]=rnd?Math.random()*10:0;
+  }
+  update(dt,vel,tRoom,tSup){
+    if(!this.on){this.pts.visible=false;return;}
+    this.pts.visible=vel>.1;
+    const s=vel/5,cold=tCol(tSup),warm=tCol(tRoom);
+    const pos=this._pos,col=this._col,ages=this._ages;
+    for(let i=0;i<this.n;i++){
+      const x=i*3; ages[i]+=dt;
+      pos[x]  +=s*this._spd[i]*dt*2.5;
+      pos[x+1]+=(Math.random()-.5)*.003*s;
+      pos[x+2]+=(Math.random()-.5)*.003*s;
+      const p=(pos[x]+3.2)/7.5;
+      const c=cold.clone().lerp(warm,Math.max(0,Math.min(1,p)));
+      col[x]=c.r;col[x+1]=c.g;col[x+2]=c.b;
+      if(pos[x]>4.5||ages[i]>12) this._spawn(i);
+    }
+    this.pts.geometry.attributes.position.needsUpdate=true;
+    this.pts.geometry.attributes.color.needsUpdate=true;
+  }
+  toggle(){this.on=!this.on;}
+}
+
+class HVACScene{
+  constructor(canvas){
+    this.canvas=canvas; this._fanA=0; this._lblEls={};
+    this._init();
+  }
+  _init(){
+    const W=innerWidth,H=innerHeight;
+    this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:true});
+    this.renderer.setSize(W,H); this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    this.renderer.shadowMap.enabled=true; this.renderer.setClearColor(0xcfd8e0);
+    this.scene=new THREE.Scene();
+    this.scene.background=new THREE.Color(0xcfd8e0);
+    this.scene.fog=new THREE.Fog(0xcfd8e0,20,45);
+    this.camera=new THREE.PerspectiveCamera(48,W/H,.01,100);
+    this.camera.position.set(4,3.5,9); this.camera.lookAt(0,0.2,0);
+    this.controls=new OrbitControls(this.camera,this.renderer.domElement);
+    this.controls.enableDamping=true; this.controls.dampingFactor=.07;
+    this.controls.minDistance=2; this.controls.maxDistance=22;
+    this.controls.target.set(0,.2,0);
+    // Lights
+    this.scene.add(new THREE.AmbientLight(0xffffff,1.6));
+    const sun=new THREE.DirectionalLight(0xfff5e0,1.8);
+    sun.position.set(6,10,6); sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048); this.scene.add(sun);
+    const fill=new THREE.DirectionalLight(0xe0f0ff,1.0);
+    fill.position.set(-5,4,-4); this.scene.add(fill);
+    // Ground
+    const grid=new THREE.GridHelper(22,22,0xaabbcc,0xbbccdd);
+    grid.position.y=-1.15; grid.material.opacity=.4; grid.material.transparent=true;
+    this.scene.add(grid);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(22,22),new THREE.MeshLambertMaterial({color:0xc8d4dc}));
+    floor.rotation.x=-Math.PI/2; floor.position.y=-1.15; floor.receiveShadow=true; this.scene.add(floor);
+    this._buildHVAC();
+    this._particles=new Particles(this.scene,600);
+    this._buildArrows();
+    this._buildLabels();
+    this._tryGLTF();
+    window.addEventListener('resize',()=>this._onResize());
+  }
+
+  _M(opts){return new THREE.MeshStandardMaterial(opts);}
+  _bx(x,y,z,w,h,d,mat){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true;
+    this._g.add(m); return m;
+  }
+  _cy(x,y,z,rx,ry,rz,r,h,mat){
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),mat);
+    m.position.set(x,y,z); m.rotation.set(rx,ry,rz); m.castShadow=true;
+    this._g.add(m); return m;
+  }
+  _coil(x,mat){
+    for(const z of[-.35,-.18,0,.18,.35]){
+      const t=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.92,8),mat);
+      t.position.set(x,0,z); this._g.add(t);
+    }
+    for(const y of[-.38,.38]){
+      const h=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.78,8),mat);
+      h.rotation.z=Math.PI/2; h.position.set(x,y,0); this._g.add(h);
+    }
+  }
+
+  _buildHVAC(){
+    this._g=new THREE.Group(); this.scene.add(this._g);
+    const transp=(c,o)=>new THREE.MeshPhongMaterial({color:c,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false});
+    const M={
+      frame: this._M({color:0xb0aa88,metalness:.2,roughness:.6}),
+      duct:  this._M({color:0xaab8c4,metalness:.6,roughness:.35}),
+      coilC: this._M({color:0x6899bb,metalness:.75,roughness:.25}),
+      coilH: this._M({color:0xcc7744,metalness:.7,roughness:.3}),
+      fan:   this._M({color:0x334455,metalness:.8,roughness:.2}),
+      blue:  this._M({color:0x5588aa,metalness:.3,roughness:.5}),
+      white: this._M({color:0xe8eef2,metalness:.1,roughness:.7}),
+      sensor:this._M({color:0xcc3322,metalness:.4,roughness:.4,emissive:new THREE.Color(0x440000),emissiveIntensity:.5}),
+      edge:  this._M({color:0x778899,metalness:.4,roughness:.5}),
+    };
+
+    // ── AHU Housing: transparent glass cut-away panels ──────────────────
+    this._bx(.1,.58,0,  5.82,.07,.97, M.frame); // top
+    this._bx(.1,-.58,0, 5.82,.07,.97, M.frame); // bottom
+    this._bx(.1,0,-.5,  5.82,1.22,.04, transp(0xd4c9a0,.18)); // back
+    this._bx(.1,0,.5,   5.82,1.22,.04, transp(0xd4c9a0,.18)); // front (cut-away)
+    this._bx(-2.8,0,0,  .05,1.22,.97, M.frame); // left cap
+    this._bx(3.1,0,0,   .05,1.22,.97, M.frame); // right cap
+    // Section dividers (vertical plates)
+    for(const x of[-2.0,-1.2,-.35,.55,1.45,2.15])
+      this._bx(x,0,0,.04,1.18,.96,M.edge);
+
+    // ── Return Air Duct (top-left entry, curved) ────────────────────────
+    this._cy(-2.75,1.5,0, 0,0,0,           .22,1.4,M.duct); // vertical
+    this._cy(-2.93,.55,0, 0,0,Math.PI/2,   .22,.36,M.duct); // horizontal entry
+    {const t=new THREE.Mesh(new THREE.TorusGeometry(.28,.22,12,24,Math.PI/2),M.duct);
+     t.position.set(-2.47,.82,0); t.rotation.z=Math.PI; this._g.add(t);}
+
+    // ── Supply Air Duct (exit top-right) ───────────────────────────────
+    this._cy(3.37,0,0,  0,0,Math.PI/2, .20,.52,M.duct);
+    {const t=new THREE.Mesh(new THREE.TorusGeometry(.25,.20,12,24,Math.PI/2),M.duct);
+     t.position.set(3.38,.27,0); t.rotation.z=-Math.PI/2; this._g.add(t);}
+    this._cy(3.63,1.1,0, 0,0,0,        .20,1.5,M.duct);
+
+    // ── Outdoor Air Inlet ───────────────────────────────────────────────
+    this._bx(-2.3,-.7,0, .7,.28,.96, M.duct);
+
+    // ── ① Filter ───────────────────────────────────────────────────────
+    this._filterMesh=this._bx(-1.62,0,0,.08,.92,.96,M.white);
+    for(const z of[-.33,-.11,.11,.33])
+      this._bx(-1.62,0,z,.04,.88,.04,M.edge);
+
+    // ── ② Preheat Coil (warm orange) ───────────────────────────────────
+    this._coil(-.85,M.coilH);
+
+    // ── ③ Cooling Coil (blue) ─────────────────────────────────────────
+    this._coolingGrp=new THREE.Group(); this._g.add(this._coolingGrp);
+    for(const z of[-.35,-.18,0,.18,.35]){
+      const t=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.92,8),M.coilC);
+      t.position.set(.05,0,z); this._coolingGrp.add(t);
+    }
+    for(const y of[-.38,.38]){
+      const h=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.78,8),M.coilC);
+      h.rotation.z=Math.PI/2; h.position.set(.05,y,0); this._coolingGrp.add(h);
+    }
+
+    // ── ④ Bag Filter ───────────────────────────────────────────────────
+    this._bx(1.0,0,0,.78,.90,.92,M.blue);
+    for(const z of[-.36,-.12,.12,.36])
+      this._bx(1.0,0,z,.79,.04,.03,M.edge);
+
+    // ── ⑤ Fan Housing (transparent cylinder) ───────────────────────────
+    {const fh=new THREE.Mesh(new THREE.CylinderGeometry(.30,.30,.88,24),
+      transp(0x99aabb,.25));
+     fh.rotation.z=Math.PI/2; fh.position.set(1.8,.08,0); this._g.add(fh);}
+
+    // Fan blades (animated)
+    this._fanGrp=new THREE.Group(); this._fanGrp.position.set(1.8,.08,0);
+    for(let i=0;i<7;i++){
+      const b=new THREE.Mesh(new THREE.BoxGeometry(.24,.032,.065),M.fan);
+      const a=(i/7)*Math.PI*2;
+      b.position.set(0,Math.sin(a)*.17,Math.cos(a)*.17); b.rotation.x=a+.4;
+      this._fanGrp.add(b);
+    }
+    {const hub=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.9,12),
+      this._M({color:0x1565c0,metalness:.9,emissive:new THREE.Color(0x001030),emissiveIntensity:.4}));
+     hub.rotation.z=Math.PI/2; this._fanGrp.add(hub);}
+    this._g.add(this._fanGrp);
+
+    // ── ⑥ Reheat Coil (orange) ─────────────────────────────────────────
+    this._coil(2.55,M.coilH);
+
+    // ── T/RH Sensor ────────────────────────────────────────────────────
+    {const s=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.28,10),M.sensor);
+     s.position.set(2.1,.55,.5); s.rotation.x=Math.PI/2; this._g.add(s);
+     this._sensM=s;}
+
+    // Grille
+    for(let i=-2;i<=2;i++)
+      this._bx(3.63,1.8,i*.09,.03,.04,.36,M.duct);
+    // Legs
+    for(const lx of[-2.4,2.5])
+      this._cy(lx,-.95,0,0,0,0,.06,.9,this._M({color:0x556677}));
+
+    // Dynamic point lights
+    this._coolLight=new THREE.PointLight(0x60aaff,0,3.5);
+    this._coolLight.position.set(.05,.3,0); this.scene.add(this._coolLight);
+    this._fanLight=new THREE.PointLight(0x88ffaa,0,2.5);
+    this._fanLight.position.set(1.8,.3,0); this.scene.add(this._fanLight);
+  }
+
+  _buildArrows(){
+    this._arrowGrp=new THREE.Group(); this.scene.add(this._arrowGrp);
+    this._arrows=[];
+    for(const x of[-2.6,-1.9,-1.1,-.3,.6,1.3,2.1,2.9]){
+      const a=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(x,.02,0),.4,0x1565c0,.1,.07);
+      a.line.material.transparent=true; this._arrowGrp.add(a); this._arrows.push(a);
+    }
+  }
+
+  _buildLabels(){
+    const c=document.getElementById('lc'); if(!c) return;
+    for(const d of LABEL_DEFS){
+      const el=document.createElement('div');
+      el.className='cl'+(d.cls?' '+d.cls:'');
+      el.id=d.id; el.textContent=d.txt;
+      c.appendChild(el); this._lblEls[d.id]=el;
+    }
+  }
+  _updateLabels(){
+    const W=innerWidth,H=innerHeight,v=new THREE.Vector3();
+    for(const d of LABEL_DEFS){
+      const el=this._lblEls[d.id]; if(!el) continue;
+      v.set(...d.pos).project(this.camera);
+      const x=(v.x*.5+.5)*W, y=(-v.y*.5+.5)*H;
+      const ok=v.z<1&&x>225&&x<W-250&&y>55&&y<H-185;
+      el.style.display=ok?'block':'none';
+      el.style.left=(x+4)+'px'; el.style.top=(y-8)+'px';
+    }
+  }
+
+  _tryGLTF(){
+    new GLTFLoader().load('./model.glb',(gltf)=>{
+      this._g.visible=false;
+      const model=gltf.scene;
+      const box=new THREE.Box3().setFromObject(model);
+      const ctr=new THREE.Vector3(); box.getCenter(ctr);
+      const sz=new THREE.Vector3(); box.getSize(sz);
+      const sc=5.5/Math.max(sz.x,sz.y,sz.z);
+      model.scale.setScalar(sc); model.position.copy(ctr.multiplyScalar(-sc));
+      model.traverse(c=>{
+        if(!c.isMesh) return;
+        c.castShadow=c.receiveShadow=true;
+        const m=c.material.clone?c.material.clone():c.material;
+        m.transparent=true; m.opacity=.35; c.material=m;
+      });
+      this.scene.add(model);
+    },undefined,()=>{});
+  }
+
+  update(s,dt){
+    const ff=s.ff;
+    this._fanA+=(s.rpm/1500)*11*dt;
+    this._fanGrp.rotation.x=this._fanA;
+    // Cooling coil colour → tSupply
+    const cc=tCol(s.tSupply);
+    this._coolingGrp.children.forEach(m=>{if(m.material?.color)m.material.color.lerp(cc,.04);});
+    this._coolLight.intensity=ff*.9;
+    this._fanLight.intensity=ff*.6;
+    this._coolLight.color.lerp(cc,.05);
+    // Sensor blink
+    if(this._sensM){const b=.3+Math.abs(Math.sin(Date.now()/600))*.5;this._sensM.material.emissiveIntensity=b;}
+    // Filter fouling colour
+    if(this._filterMesh){
+      const f=s.faults?.coilFoul||0;
+      this._filterMesh.material.color.set(new THREE.Color(.88+f*.1,.88-f*.4,.85-f*.65));
+    }
+    this._arrows.forEach(a=>{
+      a.visible=s.vel>.2;
+      const sc=.22+ff*.38; a.setLength(sc,.08,.06);
+      a.line.material.opacity=.4+ff*.5;
+    });
+    this._particles.update(dt,s.vel,s.tRoom,s.tSupply);
+    this.controls.update(); this._updateLabels();
+  }
+  render(){this.renderer.render(this.scene,this.camera);}
+  _onResize(){
+    const W=innerWidth,H=innerHeight;
+    this.camera.aspect=W/H; this.camera.updateProjectionMatrix();
+    this.renderer.setSize(W,H);
+  }
+  toggleParticles(){this._particles.toggle();}
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MULTI-TRACE CHART
+════════════════════════════════════════════════════════════════ */
+function drawChart(canvas,history,setpoint,mode){
+  if(!canvas||history.length<2) return;
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  const pad={t:16,b:28,l:42,r:14};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
+  const key=mode==='power'?'P':mode==='hum'?'RH':'T';
+  const col=mode==='power'?'#e65100':mode==='hum'?'#0097a7':'#c62828';
+  const vals=history.map(h=>h[key]||0);
+  const yA={T:{mn:18,mx:36},P:{mn:0,mx:8},RH:{mn:30,mx:80}}[mode]||{mn:Math.min(...vals)-1,mx:Math.max(...vals)+1};
+  const yMin=yA.mn,yMax=yA.mx,rY=yMax-yMin||1;
+  const tMin=history[0].t,tMax=history[history.length-1].t,rT=tMax-tMin||1;
+  const toX=t=>pad.l+(t-tMin)/rT*cW;
+  const toY=v=>pad.t+(1-(v-yMin)/rY)*cH;
+  // Border
+  ctx.strokeStyle='#c0cad4'; ctx.lineWidth=1; ctx.strokeRect(pad.l,pad.t,cW,cH);
+  // Grid
+  ctx.font='9px IBM Plex Mono';
+  for(let i=0;i<=4;i++){
+    const y=pad.t+(i/4)*cH,v=yMax-(i/4)*rY;
+    ctx.strokeStyle='#e8ecf0'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle='#445566'; ctx.textAlign='right'; ctx.textBaseline='middle';
+    ctx.fillText(v.toFixed(1),pad.l-3,y);
+    const x=pad.l+(i/4)*cW,t2=tMin+(i/4)*rT;
+    ctx.strokeStyle='#e8ecf0'; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,pad.t+cH); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle='#445566'; ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillText(t2.toFixed(0)+'s',x,pad.t+cH+4);
+  }
+  ctx.fillStyle='#445566'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Time (s)',pad.l+cW/2,H-5);
+  // Setpoint line
+  if(mode==='temp'){
+    const sy=toY(setpoint);
+    ctx.strokeStyle='#2e7d32'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(pad.l,sy); ctx.lineTo(pad.l+cW,sy); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle='#2e7d32'; ctx.font='9px IBM Plex Mono';
+    ctx.textAlign='right'; ctx.textBaseline='bottom';
+    ctx.fillText('SP '+setpoint.toFixed(1)+'°C',pad.l+cW-2,sy-2);
+    // Occupancy overlay
+    ctx.globalAlpha=.07;
+    history.forEach((h,i)=>{
+      if(!h.occ) return;
+      const x=toX(h.t),w2=i<history.length-1?toX(history[i+1].t)-x:2;
+      ctx.fillStyle='#f57f17'; ctx.fillRect(x,pad.t,Math.max(w2,1),cH*(h.occ/25));
+    });
+    ctx.globalAlpha=1;
+  }
+  // Fill
+  const g=ctx.createLinearGradient(0,pad.t,0,pad.t+cH);
+  g.addColorStop(0,col+'30'); g.addColorStop(1,col+'08');
+  ctx.beginPath(); ctx.moveTo(toX(history[0].t),toY(vals[0]));
+  history.forEach((h,i)=>ctx.lineTo(toX(h.t),toY(vals[i])));
+  const lh=history[history.length-1];
+  ctx.lineTo(toX(lh.t),pad.t+cH); ctx.lineTo(pad.l,pad.t+cH);
+  ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+  // Line
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.setLineDash([]);
+  ctx.beginPath(); history.forEach((h,i)=>{const v=vals[i];i===0?ctx.moveTo(toX(h.t),toY(v)):ctx.lineTo(toX(h.t),toY(v));});
+  ctx.stroke();
+  // Dot + label
+  const lv=vals[vals.length-1];
+  ctx.fillStyle=col; ctx.strokeStyle='#fff'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(toX(lh.t),toY(lv),4,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=col; ctx.font='bold 10px IBM Plex Mono'; ctx.textAlign='left'; ctx.textBaseline='bottom';
+  ctx.fillText(lv.toFixed(1),toX(lh.t)+6,toY(lv));
+}
+
+/* ════════════════════════════════════════════════════════════════
+   HUD UPDATE
+════════════════════════════════════════════════════════════════ */
+function tClass(t){
+  if(t>28) return 'th'; if(t>25) return 'tw';
+  if(t>23) return 'tn'; if(t>20) return 'tc'; return 'tk';
+}
+function updateHUD(s,pid,hpid,sp){
+  const E=id=>document.getElementById(id);
+  const S=(id,v)=>{const e=E(id);if(e)e.textContent=v;};
+  const B=(id,p)=>{const e=E(id);if(e)e.style.width=Math.max(1,Math.min(100,p)).toFixed(1)+'%';};
+
+  // Sensors
+  const rt=E('s-rt'); if(rt){rt.textContent=s.tRoom.toFixed(1);rt.className='sv '+tClass(s.tRoom);}
+  S('s-st',s.tSupply.toFixed(1)); S('s-rh',s.rhRoom.toFixed(1));
+  S('s-dp',s.Ptot.toFixed(0));   S('s-av',s.vel.toFixed(2));
+  S('s-pw',(s.P_tot*1000).toFixed(0));
+  S('s-dew',s.dewPoint.toFixed(1)+'°C');
+  S('s-ent',s.enthalpy?.toFixed(1)+' kJ/kg');
+  S('s-occ',s.occ+' persons @ '+s.met.toFixed(1)+' MET');
+  S('s-out',s.tOut.toFixed(1)+'°C');
+  B('b-rt',((s.tRoom-15)/25)*100); B('b-st',((s.tSupply-8)/18)*100);
+  B('b-rh',s.rhRoom); B('b-dp',(s.Ptot/500)*100);
+  B('b-av',(s.vel/8)*100); B('b-pw',(s.P_tot/7.5)*100);
+
+  // PID
+  S('p-sp',sp.toFixed(1)+' °C'); S('p-er',(pid.err>=0?'+':'')+pid.err.toFixed(3));
+  S('p-pp',pid.P.toFixed(4)); S('p-ii',pid.I.toFixed(4)); S('p-dd',pid.D.toFixed(4));
+  S('p-out',pid.out.toFixed(4));
+  const pe=E('p-er');if(pe)pe.className='pn '+(pid.err>0?'pos':'neg');
+  S('p-rpm',s.rpm.toFixed(0)+' RPM'); S('p-vel',s.vel.toFixed(2)+' m/s');
+  S('p-q',s.Q.toFixed(4)+' m³/s'); S('p-mdot',s.mdot.toFixed(4)+' kg/s');
+  S('p-qh',s.Q_hvac.toFixed(1)+' W');
+  S('p-copc',s.COP_c>0&&s.COP_c<99?s.COP_c.toFixed(2):'—');
+  S('p-copa',s.COP_a>0&&s.COP_a<99?s.COP_a.toFixed(2):'—');
+  S('p-eco',s.econActive?'✓ FREE COOL':'— Mech. cool');
+
+  // Heat gains
+  S('q-hv',s.Q_hvac.toFixed(0)+' W'); S('q-oc',s.Q_occ.toFixed(0)+' W');
+  S('q-so',s.Q_solar.toFixed(0)+' W'); S('q-eq',s.Q_eq.toFixed(0)+' W');
+  S('q-en',s.Q_env.toFixed(0)+' W'); S('q-net',s.Q_net.toFixed(0)+' W');
+
+  // Energy
+  S('e-fan',s.P_fan.toFixed(3)+' kW'); S('e-comp',s.P_comp.toFixed(3)+' kW');
+  S('e-reh',s.P_reh.toFixed(3)+' kW'); S('e-tot',s.P_tot.toFixed(3)+' kW');
+  S('e-kwh',s.E_tot.toFixed(4)+' kWh');
+  S('e-cop',s.COP_a>0&&s.COP_a<99?s.COP_a.toFixed(2):'—');
+  S('e-eui',s.EUI.toFixed(1)+' W/m³');
+
+  // Live equations — values only
+  S('eq1', s.Q.toFixed(4) + ' m³/s');
+  S('eq2', s.mdot.toFixed(4) + ' kg/s');
+  S('eq3', s.Q_hvac.toFixed(1) + ' W');
+  S('eq4', s.tRoom.toFixed(2) + ' °C');
+  S('eq5', 'P ' + pid.P.toFixed(3) + '  +  I ' + pid.I.toFixed(3) + '  +  D ' + pid.D.toFixed(3) + '  =  ' + pid.out.toFixed(4));
+  S('eq6', s.COP_a>0&&s.COP_a<99 ? s.COP_a.toFixed(3) : '—');
+  S('eq7', s.Ptot.toFixed(1) + ' Pa  (friction ' + (s.Pf||0).toFixed(1) + '  +  fittings ' + ((s.DUCT_K||1.5)*(s.Pv||0)).toFixed(1) + '  +  filter ' + (s.Pfilt||0).toFixed(1) + '  +  coil ' + (s.Pcoil||0).toFixed(1) + ')');
+  S('eq8', s.rhRoom.toFixed(1) + ' %  |  Dew point: ' + s.dewPoint.toFixed(1) + ' °C');
+  S('eq9', (s.enthalpy||0).toFixed(1) + ' kJ/kg');
+
+  // (control flow panel removed)
+
+  // Anomaly
+  const asc=(s.anomScore*100).toFixed(0);
+  S('a-sc',asc+'%');
+  const ab=E('a-bar'); if(ab){ab.style.width=asc+'%';ab.style.background=s.anomScore>.5?'#c62828':s.anomScore>.25?'#f57f17':'#2e7d32';}
+  const al=E('alist'); if(al&&s.alerts)al.innerHTML=s.alerts.map(a=>`<div class="ai${a.startsWith('⚠')?' w':''}">${a}</div>`).join('');
+
+  // Sim time
+  const ss=s.simTime,h=Math.floor(ss/3600),m=Math.floor((ss%3600)/60),sc2=Math.floor(ss%60);
+  const dh=Math.floor(s.simHour),dm=Math.floor((s.simHour-dh)*60);
+  S('simtime',`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sc2).padStart(2,'0')} | ${String(dh).padStart(2,'0')}:${String(dm).padStart(2,'0')}`);
+
+  // Status
+  const dot=E('sdot'),txt=E('stxt');
+  const cooling=s.tRoom>sp+.3,act=s.rpm>20;
+  if(dot)dot.className='sdot'+(act&&!cooling?' on':cooling?' cool':'');
+  if(txt)txt.textContent=!act?'STANDBY':cooling?`COOLING — ${s.occ} OCC`:'SETPOINT REACHED';
+}
+
+/* ════════════════════════════════════════════════════════════════
+   BOOTSTRAP
+════════════════════════════════════════════════════════════════ */
+const sim    = new HVACSim();
+const pid    = new PID(2,.05,.1,0,1);
+const hpid   = new PID(.5,.02,0,0,1);
+let sp=22, rhSp=50, chartMode='temp', lastT=null;
+let scene3d;
+
+// Loading sequence
+async function boot(){
+  const bar=document.getElementById('lbar'),stat=document.getElementById('lstat');
+  const steps=[[12,'Loading Three.js renderer...'],[28,'Building 3D HVAC model...'],[44,'Initialising physics engine...'],
+    [60,'Setting up dual PID controllers...'],[74,'Calibrating psychrometric model...'],[86,'Starting fault detection...'],
+    [96,'Wiring simulation loop...'],[100,'System ready.']];
+  for(const[p,m]of steps){
+    if(bar)bar.style.width=p+'%'; if(stat)stat.textContent=m;
+    await new Promise(r=>setTimeout(r,180));
+  }
+  await new Promise(r=>setTimeout(r,280));
+  document.getElementById('ls')?.classList.add('gone');
+}
+
+// Control bindings
+function bind(id,fn){document.getElementById(id)?.addEventListener('input',fn);}
+function bindClick(id,fn){document.getElementById(id)?.addEventListener('click',fn);}
+
+bind('sl-sp',e=>{sp=+e.target.value;sim.T_SP=sp;pid.reset();const el=document.getElementById('v-sp');if(el)el.textContent=sp.toFixed(1)+' °C';});
+bind('sl-kp',e=>{const v=+e.target.value;pid.setGains(v,pid.Ki,pid.Kd);const el=document.getElementById('v-kp');if(el)el.textContent=v.toFixed(1);});
+bind('sl-ki',e=>{const v=+e.target.value;pid.setGains(pid.Kp,v,pid.Kd);const el=document.getElementById('v-ki');if(el)el.textContent=v.toFixed(3);});
+bind('sl-kd',e=>{const v=+e.target.value;pid.setGains(pid.Kp,pid.Ki,v);const el=document.getElementById('v-kd');if(el)el.textContent=v.toFixed(2);});
+bind('sl-f1',e=>{const v=+e.target.value;sim.faults.coilFoul=v;const el=document.getElementById('v-f1');if(el)el.textContent=(v*100).toFixed(0)+'%';});
+bind('sl-f2',e=>{const v=+e.target.value;sim.faults.filterClog=v;const el=document.getElementById('v-f2');if(el)el.textContent=(v*100).toFixed(0)+'%';});
+bind('sl-f3',e=>{const v=+e.target.value;sim.faults.sensorDrift=v;const el=document.getElementById('v-f3');if(el)el.textContent=v.toFixed(1)+' °C';});
+bind('sl-f4',e=>{const v=+e.target.value;sim.faults.refLeak=v;const el=document.getElementById('v-f4');if(el)el.textContent=(v*100).toFixed(0)+'%';});
+bind('sl-out',e=>{sim.tOut=+e.target.value;const el=document.getElementById('v-out');if(el)el.textContent=(+e.target.value).toFixed(0)+'°C';});
+bindClick('btn-reset',()=>{sim.reset();pid.reset();hpid.reset();});
+bindClick('btn-part',()=>scene3d?.toggleParticles());
+bindClick('btn-ct',()=>{chartMode='temp';['btn-ct','btn-cp2','btn-ch'].forEach((b,i)=>document.getElementById(b)?.classList.toggle('active',i===0));});
+bindClick('btn-cp2',()=>{chartMode='power';['btn-ct','btn-cp2','btn-ch'].forEach((b,i)=>document.getElementById(b)?.classList.toggle('active',i===1));});
+bindClick('btn-ch',()=>{chartMode='hum';['btn-ct','btn-cp2','btn-ch'].forEach((b,i)=>document.getElementById(b)?.classList.toggle('active',i===2));});
+
+// Animation loop
+const TIME_SCALE=5, MAX_DT=.05;
+function animate(ts){
+  requestAnimationFrame(animate);
+  if(!lastT){lastT=ts;return;}
+  const realDt=Math.min((ts-lastT)/1000,MAX_DT); lastT=ts;
+  const dt=realDt*TIME_SCALE;
+
+  // 1. Sensor read (with drift fault)
+  const T_meas=sim.tRoom+sim.faults.sensorDrift;
+  const RH_meas=sim.rhRoom;
+
+  // 2. PID compute
+  const fanOut=pid.compute(sp,T_meas,dt);
+  const humOut=hpid.compute(rhSp,RH_meas,dt);
+
+  // 3. Physics step
+  sim.DUCT_A=sim.DUCT_A||Math.PI*.15**2; // ensure set
+  sim.step(fanOut,humOut,dt);
+
+  // 4. Add faults ref for display
+  sim.faults=sim.faults;
+
+  // 5. 3D update + render
+  scene3d.update(sim,realDt); scene3d.render();
+
+  // 6. HUD
+  updateHUD(sim,pid,hpid,sp);
+
+  // 7. Chart
+  if(sim.history.length>1) drawChart(document.getElementById('chartcanvas'),sim.history,sp,chartMode);
+}
+
+(async()=>{
+  scene3d=new HVACScene(document.getElementById('cv'));
+  await boot();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
